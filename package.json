@@ -1,0 +1,18 @@
+{
+  "name": "omarchy-manual-zh",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Omarchy 中文手册 — 非官方中文翻译站",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "dev": "node src/build.mjs --watch",
+    "serve": "node src/serve.mjs",
+    "sync": "node scripts/sync-upstream.mjs"
+  },
+  "devDependencies": {
+    "markdown-it": "^14.1.0",
+    "markdown-it-anchor": "^9.2.0",
+    "shiki": "^1.24.0"
+  }
+}

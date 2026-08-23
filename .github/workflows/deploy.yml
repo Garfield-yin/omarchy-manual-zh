@@ -1,0 +1,81 @@
+name: 构建并部署到 GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 每周一 03:00 UTC 检查上游手册是否有更新
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: 拉取上游手册原文
+        run: npm run sync -- --accept
+
+      - name: 推导部署地址
+        env:
+          OVERRIDE_BASE: ${{ vars.BASE_PATH }}
+          OVERRIDE_ORIGIN: ${{ vars.SITE_ORIGIN }}
+        run: |
+          set -euo pipefail
+          OWNER_LC="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          REPO="${{ github.event.repository.name }}"
+
+          if [ -f public/CNAME ]; then
+            # 配了自定义域名：部署在根路径
+            BASE="/"
+            ORIGIN="https://$(head -n1 public/CNAME | tr -d '[:space:]')"
+          elif [ "$REPO" = "$OWNER_LC.github.io" ]; then
+            BASE="/"
+            ORIGIN="https://$REPO"
+          else
+            BASE="/$REPO/"
+            ORIGIN="https://$OWNER_LC.github.io"
+          fi
+
+          # 仓库变量优先于自动推导
+          if [ -n "$OVERRIDE_BASE" ]; then BASE="$OVERRIDE_BASE"; fi
+          if [ -n "$OVERRIDE_ORIGIN" ]; then ORIGIN="$OVERRIDE_ORIGIN"; fi
+
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          echo "SITE_ORIGIN=$ORIGIN" >> "$GITHUB_ENV"
+          echo "构建地址 → ${ORIGIN}${BASE}"
+
+      - name: 构建
+        run: npm run build
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
