@@ -1,6 +1,6 @@
 # Omarchy 中文手册
 
-**🔗 在线阅读：<https://garfield-yin.github.io/omarchy-manual-zh/>**
+**🔗 在线阅读：<https://iguangfei.github.io/omarchy-manual-zh/>**
 
 [Omarchy](https://omarchy.org) 官方手册的**非官方**中文翻译站 —— 全 51 章，术语保留英文原文。
 
